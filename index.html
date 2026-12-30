@@ -6111,42 +6111,47 @@ async function estaMarcadoComoBorrado(docId) {
     }
 
     function estamparMarcaPruebaEnPDF(doc) {
-      if (!doc || !estaEnModoPrueba() || doc.__marcaAguaPruebaAplicada) return;
-      if (typeof doc.getNumberOfPages !== 'function') return;
-      doc.__marcaAguaPruebaAplicada = true;
+      if (!doc || !estaEnModoPrueba() || typeof doc.getNumberOfPages !== 'function') return;
+      if (doc.__estampandoMarcaPrueba || doc.__marcaAguaPruebaAplicada) return;
+      doc.__estampandoMarcaPrueba = true;
 
-      const total = doc.getNumberOfPages();
-      for (let i = 1; i <= total; i++) {
-        doc.setPage(i);
-        const pageW = doc.internal.pageSize.getWidth();
-        const pageH = doc.internal.pageSize.getHeight();
+      try {
+        const total = doc.getNumberOfPages();
+        for (let i = 1; i <= total; i++) {
+          doc.setPage(i);
+          const pageW = doc.internal.pageSize.getWidth();
+          const pageH = doc.internal.pageSize.getHeight();
 
-        doc.saveGraphicsState?.();
-        try {
-          if (doc.GState && doc.setGState) {
-            doc.setGState(new doc.GState({ opacity: 0.18 }));
-          }
-        } catch (e) {}
+          doc.saveGraphicsState?.();
+          try {
+            if (doc.GState && doc.setGState) {
+              doc.setGState(new doc.GState({ opacity: 0.22 }));
+            }
+          } catch (e) {}
 
-        doc.setTextColor(185, 28, 28);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(pageW > pageH ? 40 : 34);
-        doc.text('BORRADOR · VERSIÓN DE PRUEBA', pageW / 2, pageH / 2, {
-          align: 'center',
-          angle: 35
-        });
+          doc.setTextColor(185, 28, 28);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(pageW > pageH ? 42 : 36);
+          doc.text('BORRADOR · VERSIÓN DE PRUEBA', pageW / 2, pageH / 2, {
+            align: 'center',
+            angle: 35
+          });
 
-        try {
-          if (doc.GState && doc.setGState) {
-            doc.setGState(new doc.GState({ opacity: 0.85 }));
-          }
-        } catch (e) {}
+          try {
+            if (doc.GState && doc.setGState) {
+              doc.setGState(new doc.GState({ opacity: 0.9 }));
+            }
+          } catch (e) {}
 
-        doc.setFontSize(8);
-        doc.text('NO VÁLIDO PARA PRESENTACIONES FORMALES', pageW / 2, pageH - 7, {
-          align: 'center'
-        });
-        doc.restoreGraphicsState?.();
+          doc.setFontSize(8.5);
+          doc.text('NO VÁLIDO PARA PRESENTACIONES FORMALES', pageW / 2, pageH - 7, {
+            align: 'center'
+          });
+          doc.restoreGraphicsState?.();
+        }
+        doc.__marcaAguaPruebaAplicada = true;
+      } finally {
+        doc.__estampandoMarcaPrueba = false;
       }
     }
 
@@ -6184,8 +6189,8 @@ async function estaMarcadoComoBorrado(docId) {
 
     if (!instalarMarcaAguaUnica()) {
       window.addEventListener('DOMContentLoaded', instalarMarcaAguaUnica);
-      window.addEventListener('load', instalarMarcaAguaUnica);
     }
+    window.addEventListener('load', instalarMarcaAguaUnica);
   })();
 </script>
 </body>
