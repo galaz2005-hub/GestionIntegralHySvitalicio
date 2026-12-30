@@ -2546,7 +2546,10 @@ const rowsChk = seleccionados.map((it, i) => [
         doc.setTextColor(30, 41, 59);
       
       const cleanEmp = emp.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 20);
-      autoGuardarPDFGeneradoEnRepo(doc, `Constancia_Visita_${cleanEmp}_${act}.pdf`, 'Visita Técnica', emp, `Constancia de Visita ${act} - ${emp}`);
+      if (typeof window.estamparMarcaPruebaEnPDF === 'function') {
+        window.estamparMarcaPruebaEnPDF(doc);
+      }
+      autoGuardarPDFGeneradoEnRepo(doc, `Constancia_Visita_${cleanEmp}_${act}.pdf`, 'Visita Técnica', emp,
       doc.save(`Constancia_Visita_${cleanEmp}_${act}.pdf`);
       mostrarToast('PDF Ejecutivo de Visita generado');
     }
@@ -6193,6 +6196,29 @@ async function estaMarcadoComoBorrado(docId) {
       window.addEventListener('DOMContentLoaded', instalarMarcaAguaUnica);
     }
     window.addEventListener('load', instalarMarcaAguaUnica);
+function envolverCadena(obj, name) {
+  let curr = obj;
+  while (curr && curr !== Object.prototype) {
+    if (Object.prototype.hasOwnProperty.call(curr, name) && typeof curr[name] === 'function' && !curr[name].__hysWrapped) {
+      const orig = curr[name];
+      const wrapped = function (...args) {
+        if (typeof window.estamparMarcaPruebaEnPDF === 'function') {
+          window.estamparMarcaPruebaEnPDF(this);
+        }
+        return orig.apply(this, args);
+      };
+      wrapped.__hysWrapped = true;
+      curr[name] = wrapped;
+    }
+    curr = Object.getPrototypeOf(curr);
+  }
+}
+
+const CtorInst = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+if (CtorInst) {
+  envolverCadena(CtorInst.API || CtorInst.prototype, 'save');
+  envolverCadena(CtorInst.API || CtorInst.prototype, 'output');
+}
   })();
 </script>
 </body>
