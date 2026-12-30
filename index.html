@@ -2544,8 +2544,7 @@ const rowsChk = seleccionados.map((it, i) => [
         // Restaurar fuente y color tras estampar todas las páginas
         doc.setFont('helvetica', 'normal');
         doc.setTextColor(30, 41, 59);
-      }
-
+      
       const cleanEmp = emp.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 20);
       autoGuardarPDFGeneradoEnRepo(doc, `Constancia_Visita_${cleanEmp}_${act}.pdf`, 'Visita Técnica', emp, `Constancia de Visita ${act} - ${emp}`);
       doc.save(`Constancia_Visita_${cleanEmp}_${act}.pdf`);
