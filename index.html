@@ -6155,6 +6155,8 @@ async function estaMarcadoComoBorrado(docId) {
       }
     }
 
+    window.estamparMarcaPruebaEnPDF = estamparMarcaPruebaEnPDF;
+
     function envolverSiEsFuncion(target, methodName, stampFn) {
       if (!target || target[methodName + '__hysWrapped']) return;
       const orig = target[methodName];
