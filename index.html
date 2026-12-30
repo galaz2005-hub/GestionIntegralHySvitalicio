@@ -2549,7 +2549,7 @@ const rowsChk = seleccionados.map((it, i) => [
       if (typeof window.estamparMarcaPruebaEnPDF === 'function') {
         window.estamparMarcaPruebaEnPDF(doc);
       }
-      autoGuardarPDFGeneradoEnRepo(doc, `Constancia_Visita_${cleanEmp}_${act}.pdf`, 'Visita Técnica', emp,
+      autoGuardarPDFGeneradoEnRepo(doc, `Constancia_Visita_${cleanEmp}_${act}.pdf`, 'Visita Técnica', emp);
       doc.save(`Constancia_Visita_${cleanEmp}_${act}.pdf`);
       mostrarToast('PDF Ejecutivo de Visita generado');
     }
