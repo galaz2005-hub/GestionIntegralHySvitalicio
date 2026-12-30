@@ -5807,26 +5807,29 @@ async function estaMarcadoComoBorrado(docId) {
     }
 
     function instalarMarcaAguaGlobalJsPDF() {
-      const jsPDFRef = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
-      if (!jsPDFRef || !jsPDFRef.prototype || jsPDFRef.prototype.__noValidoHooked) return false;
+  const jsPDFRef = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+  if (!jsPDFRef || !jsPDFRef.prototype || jsPDFRef.prototype.__noValidoHooked) return false;
 
-      jsPDFRef.prototype.__noValidoHooked = true;
-      const origSave = jsPDFRef.prototype.save;
-      const origOutput = jsPDFRef.prototype.output;
+  jsPDFRef.prototype.__noValidoHooked = true;
+  const origSave = jsPDFRef.prototype.save;
+  const origOutput = jsPDFRef.prototype.output;
 
-      jsPDFRef.prototype.save = function (...args) {
-        if (estaEnModoPruebaGlobal()) estamparNoValidoEnDoc(this);
-        return origSave.apply(this, args);
-      };
+  if (typeof origSave === 'function') {
+    jsPDFRef.prototype.save = function (...args) {
+      if (estaEnModoPruebaGlobal()) estamparNoValidoEnDoc(this);
+      return origSave.apply(this, args);
+    };
+  }
 
-      jsPDFRef.prototype.output = function (...args) {
-        if (estaEnModoPruebaGlobal()) estamparNoValidoEnDoc(this);
-        return origOutput.apply(this, args);
-      };
+  if (typeof origOutput === 'function') {
+    jsPDFRef.prototype.output = function (...args) {
+      if (estaEnModoPruebaGlobal()) estamparNoValidoEnDoc(this);
+      return origOutput.apply(this, args);
+    };
+  }
 
-      return true;
-    }
-
+  return true;
+}
     if (!instalarMarcaAguaGlobalJsPDF()) {
       window.addEventListener('DOMContentLoaded', instalarMarcaAguaGlobalJsPDF);
     }
@@ -6083,87 +6086,106 @@ async function estaMarcadoComoBorrado(docId) {
 </script>
 <!-- === FIN BLOQUE BORRADO EMPRESA + REPOSITORIO === -->
 <script>
-  function estaEnModoPrueba() {
-    if (window.ES_MODO_DEMO === true || window.modoDemoActivo === true) return true;
-    try {
-      const raw =
-        localStorage.getItem('hys_licencia_vitalicia_v3') ||
-        localStorage.getItem('hys_licencia_vitalicia_v1');
-      if (raw) {
-        const lic = JSON.parse(raw);
-        if (lic && lic.codigo && String(lic.codigo).toUpperCase().startsWith('HYS-LIFE-')) {
-          return false;
-        }
-      }
-      if (typeof obtenerEstadoTrial === 'function') {
-        const st = obtenerEstadoTrial();
-        if (st && st.iniciado) return true;
-      }
-      if (localStorage.getItem('hys_trial_inicio_v1') || localStorage.getItem('hys_trial_inicio')) {
-        return true;
-      }
-    } catch (e) {}
-    return true; // Sin licencia válida -> modo prueba
-  }
-
-  function estamparMarcaPruebaEnPDF(doc) {
-    if (!doc || !estaEnModoPrueba() || doc.__marcaAguaPruebaAplicada) return;
-    if (typeof doc.getNumberOfPages !== 'function') return;
-    doc.__marcaAguaPruebaAplicada = true;
-
-    const total = doc.getNumberOfPages();
-    for (let i = 1; i <= total; i++) {
-      doc.setPage(i);
-      const pageW = doc.internal.pageSize.getWidth();
-      const pageH = doc.internal.pageSize.getHeight();
-
-      doc.saveGraphicsState?.();
+  (function () {
+    function estaEnModoPrueba() {
+      if (window.ES_MODO_DEMO === true || window.modoDemoActivo === true) return true;
       try {
-        if (doc.GState && doc.setGState) {
-          doc.setGState(new doc.GState({ opacity: 0.18 }));
+        const raw =
+          localStorage.getItem('hys_licencia_vitalicia_v3') ||
+          localStorage.getItem('hys_licencia_vitalicia_v1');
+        if (raw) {
+          const lic = JSON.parse(raw);
+          if (lic && lic.codigo && String(lic.codigo).toUpperCase().startsWith('HYS-LIFE-')) {
+            return false;
+          }
+        }
+        if (typeof obtenerEstadoTrial === 'function') {
+          const st = obtenerEstadoTrial();
+          if (st && st.iniciado) return true;
+        }
+        if (localStorage.getItem('hys_trial_inicio_v1') || localStorage.getItem('hys_trial_inicio')) {
+          return true;
         }
       } catch (e) {}
-
-      doc.setTextColor(185, 28, 28);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(pageW > pageH ? 40 : 34);
-      doc.text('BORRADOR · VERSIÓN DE PRUEBA', pageW / 2, pageH / 2, {
-        align: 'center',
-        angle: 35
-      });
-
-      try {
-        if (doc.GState && doc.setGState) {
-          doc.setGState(new doc.GState({ opacity: 0.85 }));
-        }
-      } catch (e) {}
-
-      doc.setFontSize(8);
-      doc.text('NO VÁLIDO PARA PRESENTACIONES FORMALES', pageW / 2, pageH - 7, {
-        align: 'center'
-      });
-      doc.restoreGraphicsState?.();
+      return true;
     }
-  }
 
-  (function instalarMarcaAguaUnica() {
-    if (!window.jspdf || !window.jspdf.jsPDF || window.__hysPdfHooked) return;
-    window.__hysPdfHooked = true;
-    const API = window.jspdf.jsPDF.API;
+    function estamparMarcaPruebaEnPDF(doc) {
+      if (!doc || !estaEnModoPrueba() || doc.__marcaAguaPruebaAplicada) return;
+      if (typeof doc.getNumberOfPages !== 'function') return;
+      doc.__marcaAguaPruebaAplicada = true;
 
-    const origSave = API.save;
-    API.save = function () {
-      estamparMarcaPruebaEnPDF(this);
-      return origSave.apply(this, arguments);
-    };
+      const total = doc.getNumberOfPages();
+      for (let i = 1; i <= total; i++) {
+        doc.setPage(i);
+        const pageW = doc.internal.pageSize.getWidth();
+        const pageH = doc.internal.pageSize.getHeight();
 
-    const origOutput = API.output;
-    API.output = function (type) {
-      if (type === 'blob' || type === 'arraybuffer' || type === 'datauristring' || type === 'dataurlnewwindow') {
-        estamparMarcaPruebaEnPDF(this);
+        doc.saveGraphicsState?.();
+        try {
+          if (doc.GState && doc.setGState) {
+            doc.setGState(new doc.GState({ opacity: 0.18 }));
+          }
+        } catch (e) {}
+
+        doc.setTextColor(185, 28, 28);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(pageW > pageH ? 40 : 34);
+        doc.text('BORRADOR · VERSIÓN DE PRUEBA', pageW / 2, pageH / 2, {
+          align: 'center',
+          angle: 35
+        });
+
+        try {
+          if (doc.GState && doc.setGState) {
+            doc.setGState(new doc.GState({ opacity: 0.85 }));
+          }
+        } catch (e) {}
+
+        doc.setFontSize(8);
+        doc.text('NO VÁLIDO PARA PRESENTACIONES FORMALES', pageW / 2, pageH - 7, {
+          align: 'center'
+        });
+        doc.restoreGraphicsState?.();
       }
-      return origOutput.apply(this, arguments);
-    };
+    }
+
+    function envolverSiEsFuncion(target, methodName, stampFn) {
+      if (!target || target[methodName + '__hysWrapped']) return;
+      const orig = target[methodName];
+      if (typeof orig !== 'function') return;
+
+      target[methodName + '__hysWrapped'] = true;
+      target[methodName] = function (...args) {
+        if (methodName === 'save') {
+          stampFn(this);
+        } else if (methodName === 'output') {
+          const type = args[0];
+          if (!type || type === 'blob' || type === 'arraybuffer' || type === 'datauristring' || type === 'dataurlnewwindow') {
+            stampFn(this);
+          }
+        }
+        return orig.apply(this, args);
+      };
+    }
+
+    function instalarMarcaAguaUnica() {
+      const jsPDFRef = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+      if (!jsPDFRef) return false;
+
+      envolverSiEsFuncion(jsPDFRef.prototype, 'save', estamparMarcaPruebaEnPDF);
+      envolverSiEsFuncion(jsPDFRef.prototype, 'output', estamparMarcaPruebaEnPDF);
+      if (jsPDFRef.API && jsPDFRef.API !== jsPDFRef.prototype) {
+        envolverSiEsFuncion(jsPDFRef.API, 'save', estamparMarcaPruebaEnPDF);
+        envolverSiEsFuncion(jsPDFRef.API, 'output', estamparMarcaPruebaEnPDF);
+      }
+      return true;
+    }
+
+    if (!instalarMarcaAguaUnica()) {
+      window.addEventListener('DOMContentLoaded', instalarMarcaAguaUnica);
+      window.addEventListener('load', instalarMarcaAguaUnica);
+    }
   })();
 </script>
 </body>
